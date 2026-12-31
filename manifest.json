@@ -1,0 +1,13 @@
+{
+  "name": "Waktu Sholat 2027 - Masjid Al Hikmah",
+  "short_name": "Waktu Sholat",
+  "description": "Aplikasi waktu sholat harian 2027 dan jadwal 53 petugas Jum'at Masjid Al Hikmah Tanjungsari Kuwolu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "lang": "id",
+  "icons": []
+}
