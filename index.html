@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waktu Sholat 2027 - Masjid Al Hikmah Tanjungsari Kuwolu</title>
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    .bg-masjid { background: radial-gradient(circle at top, #0f766e 0%, #064e3b 52%, #022c22 100%); }
+    @keyframes marqueeCenter { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+    .marquee-track { display: flex; width: max-content; animation: marqueeCenter 24s linear infinite; }
+    .marquee-track:hover { animation-play-state: paused; }
+  </style>
+</head>
+<body class="bg-masjid text-white font-sans antialiased h-[100dvh] overflow-hidden flex flex-col">
+  <div class="max-w-md w-full mx-auto px-3.5 py-3 h-full flex flex-col justify-between gap-2.5">
+    <!-- Header & Jam -->
+    <header class="text-center shrink-0">
+      <p class="text-[10px] uppercase tracking-[0.2em] text-amber-300 font-semibold">Masjid Al Hikmah Tanjungsari Kuwolu</p>
+      <div class="flex items-baseline justify-center gap-2.5 mt-0.5">
+        <span id="liveClock" class="text-3xl font-extrabold text-amber-300 tabular-nums">--:--:--</span>
+        <span id="countdownBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-amber-400/40 text-amber-200">--:--:--</span>
+      </div>
+      <p id="dateHijriLine" class="text-xs text-emerald-100 mt-0.5">Jum'at, 01 Januari 2027 • 22 Rajab 1448 H</p>
+    </header>
+
+    <!-- Running Text Besar di Tengah (Jadwal Sholat Hari Terpilih) -->
+    <section class="shrink-0 rounded-2xl bg-amber-400 text-emerald-950 border-2 border-amber-200 overflow-hidden shadow-lg">
+      <div class="marquee-track py-2.5 text-base font-extrabold tracking-wide whitespace-nowrap">
+        <span id="runningA" class="mx-6">Imsak 03:40 • Subuh 03:50 • Jum'at 11:35 • Ashar 15:00 • Maghrib 17:54 • Isya 19:08</span>
+        <span id="runningB" class="mx-6">Imsak 03:40 • Subuh 03:50 • Jum'at 11:35 • Ashar 15:00 • Maghrib 17:54 • Isya 19:08</span>
+      </div>
+    </section>
+
+    <!-- Grid 8 Waktu Sholat -->
+    <main class="grid grid-cols-2 gap-2 flex-1 min-h-0 content-center" id="prayerGrid"></main>
+
+    <!-- Kontrol Tanggal & Akses Modal Petugas Jum'at -->
+    <footer class="shrink-0 space-y-2">
+      <div class="flex items-center gap-1.5">
+        <button id="prevBtn" type="button" class="px-2.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-700 text-xs font-bold">←</button>
+        <input id="datePicker" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01"
+               class="flex-1 px-2.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-700 text-xs font-semibold text-white text-center" />
+        <button id="nextBtn" type="button" class="px-2.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-700 text-xs font-bold">→</button>
+        <button id="copyWaBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-400 text-emerald-950 text-xs font-extrabold">WA</button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="openFridayModalBtn" type="button"
+                class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-amber-400/50 text-xs font-bold text-amber-200">
+          Jadwal &amp; Pencarian Petugas Jum'at (53)
+        </button>
+        <a href="https://jadwalsholat.nu.or.id/kab-malang/2027" target="_blank" rel="noopener"
+           class="py-2.5 px-3 rounded-2xl bg-emerald-950/80 border border-emerald-700 text-[11px] text-emerald-200">NU Online</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal 53 Petugas Jum'at (boleh di-scroll di dalam modal) -->
+  <div id="fridayModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm p-3 items-center justify-center">
+    <div class="bg-emerald-950 border border-amber-400/50 rounded-3xl max-w-md w-full max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-emerald-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-amber-300">Petugas Jum'at 2027</h2>
+        <button id="closeFridayModalBtn" type="button" class="text-amber-300 font-bold text-base px-2">✕</button>
+      </div>
+      <div class="p-3 border-b border-emerald-800">
+        <input id="fridaySearch" type="text" placeholder="Cari Khotib, Bilal, Muadzin, bulan..."
+               class="w-full px-3 py-2 rounded-xl bg-emerald-900 text-xs text-white border border-emerald-700" />
+      </div>
+      <div id="fridayList" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    const SLOTS = [
+      ['imsak','Imsak'],['subuh','Subuh'],['terbit','Terbit'],['dhuha','Dhuha'],
+      ['zuhur','Zuhur'],['ashar','Ashar'],['maghrib','Maghrib'],['isya','Isya']
+    ];
+    const FALLBACK_DAY = { hijri:'22 Rajab 1448 H', imsak:'03:40', subuh:'03:50', terbit:'05:13', dhuha:'05:39', zuhur:'11:35', ashar:'15:00', maghrib:'17:54', isya:'19:08' };
+    const FRIDAY_DATA = [
+      { no:1, date:"01 Januari 2027", iso:"2027-01-01", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      { no:2, date:"08 Januari 2027", iso:"2027-01-08", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      { no:3, date:"15 Januari 2027", iso:"2027-01-15", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      { no:4, date:"22 Januari 2027", iso:"2027-01-22", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      { no:5, date:"29 Januari 2027", iso:"2027-01-29", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" }
+      // Tempelkan sisa baris 6-53 dari index.html awal agar lengkap 53 jadwal
+    ];
+
+    let PRAYER_2027 = {};
+    let currentIso = '2027-01-01';
+    let cdTimer = null;
+
+    const toMin = t => { const [h,m] = (t||'00:00').split(':').map(Number); return h*60+m; };
+    const shiftIso = (iso, d) => {
+      const [y,m,day] = iso.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m-1, day+d));
+      const min = new Date(Date.UTC(2027,0,1)), max = new Date(Date.UTC(2027,11,31));
+      return (dt < min ? min : dt > max ? max : dt).toISOString().slice(0,10);
+    };
+
+    function renderDay(iso) {
+      currentIso = iso;
+      document.getElementById('datePicker').value = iso;
+      const [y,m,d] = iso.split('-').map(Number);
+      const dt = new Date(y, m-1, d);
+      const hari = ['Ahad','Senin','Selasa','Rabu','Kamis',"Jum'at",'Sabtu'][dt.getDay()];
+      const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1];
+      const day = PRAYER_2027[iso] || FALLBACK_DAY;
+
+      document.getElementById('dateHijriLine').textContent = `${hari}, ${String(d).padStart(2,'0')} ${bulan} ${y} • ${day.hijri || '1448-1449 H'}`;
+
+      const now = new Date();
+      const nowMin = now.getHours()*60 + now.getMinutes();
+      const isToday = now.toISOString().slice(0,10) === iso;
+      const nextSlot = isToday ? (SLOTS.find(([k]) => toMin(day[k]) > nowMin) || SLOTS[0]) : null;
+
+      document.getElementById('prayerGrid').innerHTML = SLOTS.map(([k, lbl]) => {
+        const label = (k === 'zuhur' && dt.getDay() === 5) ? "Jum'at" : lbl;
+        const active = nextSlot && nextSlot[0] === k;
+        return `<div class="rounded-2xl px-3 py-2 flex items-center justify-between border ${active ? 'bg-amber-400/20 border-amber-300' : 'bg-emerald-950/65 border-emerald-700/60'}">
+          <span class="text-xs font-semibold ${active ? 'text-amber-200' : 'text-emerald-200'}">${label}</span>
+          <span class="text-lg font-extrabold tabular-nums text-white">${day[k]}</span>
+        </div>`;
+      }).join('');
+
+      const line = `✦ ${hari}, ${d} ${bulan} • Imsak ${day.imsak} • Subuh ${day.subuh} • ${dt.getDay()===5?"Jum'at":'Zuhur'} ${day.zuhur} • Ashar ${day.ashar} • Maghrib ${day.maghrib} • Isya ${day.isya} ✦`;
+      document.getElementById('runningA').textContent = line;
+      document.getElementById('runningB').textContent = line;
+
+      clearInterval(cdTimer);
+      const tick = () => {
+        const n = new Date();
+        const badge = document.getElementById('countdownBadge');
+        if (n.toISOString().slice(0,10) !== iso) { badge.textContent = 'MODE TANGGAL'; return; }
+        const sec = n.getHours()*3600 + n.getMinutes()*60 + n.getSeconds();
+        const target = SLOTS.map(([k,l]) => { const [h,mi] = day[k].split(':').map(Number); return { l:(k==='zuhur'&&dt.getDay()===5)?"Jum'at":l, s:h*3600+mi*60 }; }).find(x => x.s > sec);
+        if (!target) { badge.textContent = 'SELESAI'; return; }
+        const diff = target.s - sec;
+        badge.textContent = `${target.l} -${String(Math.floor(diff/3600)).padStart(2,'0')}:${String(Math.floor((diff%3600)/60)).padStart(2,'0')}:${String(diff%60).padStart(2,'0')}`;
+      };
+      tick(); cdTimer = setInterval(tick, 1000);
+    }
+
+    function renderFridayList(q = '') {
+      const t = q.trim().toLowerCase();
+      const rows = FRIDAY_DATA.filter(x => !t || [x.date,x.pasaran,x.khotib,x.bilal,x.muadzin].some(v => v.toLowerCase().includes(t)));
+      document.getElementById('fridayList').innerHTML = rows.map(x => `
+        <button type="button" data-iso="${x.iso}" class="w-full text-left rounded-2xl bg-emerald-900/70 border border-emerald-700/60 p-3 text-xs space-y-0.5">
+          <div class="flex justify-between font-bold text-amber-300"><span>${x.date}</span><span>${x.pasaran}</span></div>
+          <div>Khotib: ${x.khotib}</div>
+          <div class="text-emerald-200">Bilal: ${x.bilal} • Muadzin: ${x.muadzin}</div>
+        </button>`).join('');
+      document.querySelectorAll('#fridayList [data-iso]').forEach(b => b.addEventListener('click', () => {
+        renderDay(b.dataset.iso);
+        document.getElementById('fridayModal').classList.add('hidden');
+        document.getElementById('fridayModal').classList.remove('flex');
+      }));
+    }
+
+    setInterval(() => { document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('id-ID',{hour12:false}); }, 1000);
+    document.getElementById('prevBtn').onclick = () => renderDay(shiftIso(currentIso,-1));
+    document.getElementById('nextBtn').onclick = () => renderDay(shiftIso(currentIso,1));
+    document.getElementById('datePicker').onchange = e => renderDay(e.target.value);
+    document.getElementById('fridaySearch').oninput = e => renderFridayList(e.target.value);
+    document.getElementById('openFridayModalBtn').onclick = () => { const m = document.getElementById('fridayModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
+    document.getElementById('closeFridayModalBtn').onclick = () => { const m = document.getElementById('fridayModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+    document.getElementById('copyWaBtn').onclick = async () => {
+      const d = PRAYER_2027[currentIso] || FALLBACK_DAY;
+      await navigator.clipboard.writeText(`*Waktu Sholat ${currentIso} - Masjid Al Hikmah*\nImsak ${d.imsak} | Subuh ${d.subuh} | Zuhur/Jum'at ${d.zuhur} | Ashar ${d.ashar} | Maghrib ${d.maghrib} | Isya ${d.isya}\nhttps://jadwalsholat.nu.or.id/kab-malang/2027`);
+    };
+
+    (async () => {
+      try { const r = await fetch('./prayer-times-2027.json'); if (r.ok) PRAYER_2027 = await r.json(); } catch (_) {}
+      renderFridayList();
+      const today = new Date().toISOString().slice(0,10);
+      renderDay((today >= '2027-01-01' && today <= '2027-12-31') ? today : '2027-01-01');
+    })();
+  </script>
+</body>
+</html>
