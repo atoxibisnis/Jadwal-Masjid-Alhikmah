@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Waktu Sholat 2027 - Masjid Al Hikmah</title>
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Waktu Sholat" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .bg-masjid { background: radial-gradient(circle at top, #0f766e 0%, #064e3b 50%, #022c22 100%); }
+    @keyframes marqueeJadwal { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+    @keyframes marqueeAjakan { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+    .marquee-jadwal { display: flex; width: max-content; animation: marqueeJadwal 22s linear infinite; }
+    .marquee-ajakan { display: flex; width: max-content; animation: marqueeAjakan 28s linear infinite; }
+    .marquee-jadwal:hover, .marquee-ajakan:hover { animation-play-state: paused; }
+    /* Menghilangkan icon default kalender agar seragam */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      background: transparent;
+      bottom: 0;
+      color: transparent;
+      cursor: pointer;
+      height: auto;
+      left: 0;
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: auto;
+    }
+  </style>
+</head>
+<body class="bg-masjid text-white antialiased h-[100dvh] overflow-hidden flex flex-col justify-center py-2 px-4">
+  <div class="max-w-md w-full mx-auto flex flex-col gap-2.5 h-full max-h-[96vh] justify-between">
+    
+    <!-- 1. HEADER (Masjid Al Hikmah Besar, Tanjungsari Kecil) -->
+    <header class="text-center shrink-0">
+      <h1 class="text-xl sm:text-2xl font-black uppercase tracking-wider text-amber-300 leading-tight">MASJID AL HIKMAH</h1>
+      <p class="text-[10px] sm:text-xs uppercase tracking-[0.25em] text-emerald-200 font-semibold mt-0.5">Tanjungsari Kuwolu</p>
+      
+      <!-- Jam Utama & Badge Pasaran -->
+      <div class="flex items-center justify-center gap-2.5 mt-1">
+        <span id="liveClock" class="text-3xl sm:text-4xl font-extrabold text-amber-300 tabular-nums tracking-tight">--:--:--</span>
+        <span id="pasaranBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-900 border border-amber-400/40 text-amber-300 uppercase tracking-wide">--</span>
+      </div>
+
+      <!-- Pemilihan Tanggal Langsung di Bawah Jam -->
+      <div class="flex items-center justify-center gap-1.5 mt-2 max-w-[280px] mx-auto bg-emerald-950/70 p-1 rounded-xl border border-emerald-700/60">
+        <button id="prevBtn" type="button" class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-900 border border-emerald-700 text-xs font-bold text-amber-200 active:scale-90">←</button>
+        <div class="relative flex-1 flex items-center justify-center h-8">
+          <input id="datePicker" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01"
+                 class="w-full text-center bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer" />
+          <span id="dateDisplay" class="absolute pointer-events-none text-xs font-bold text-amber-300">01/01/2027</span>
+        </div>
+        <button id="nextBtn" type="button" class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-900 border border-emerald-700 text-xs font-bold text-amber-200 active:scale-90">→</button>
+      </div>
+      
+      <p id="dateHijriLine" class="text-[11px] text-emerald-200 mt-1.5">Jum'at, 01 Januari 2027 • 22 Rajab 1448 H</p>
+    </header>
+
+    <!-- 2. KOTAK KUNING: Running Text Jadwal Sholat -->
+    <section class="shrink-0 rounded-xl bg-amber-400 text-emerald-950 border-2 border-amber-200 overflow-hidden shadow-md">
+      <div class="marquee-jadwal py-2 text-xs sm:text-sm font-extrabold tracking-wide whitespace-nowrap">
+        <span id="runningJadwalA" class="mx-6">Imsak 03:40 • Subuh 03:50 • Jum'at 11:35 • Ashar 15:00 • Maghrib 17:54 • Isya 19:08</span>
+        <span id="runningJadwalB" class="mx-6">Imsak 03:40 • Subuh 03:50 • Jum'at 11:35 • Ashar 15:00 • Maghrib 17:54 • Isya 19:08</span>
+      </div>
+    </section>
+
+    <!-- 3. GRID JADWAL SHOLAT (8 Waktu, Kompak & Rapi) -->
+    <main class="grid grid-cols-2 gap-2 flex-1 min-h-0 content-center" id="prayerGrid"></main>
+
+    <!-- 4. KOTAK PETUGAS JUM'AT (Ukuran Tetap, Sesuai Selera) -->
+    <section id="fridayCard" class="shrink-0 rounded-xl bg-emerald-950/80 border border-amber-400/45 px-3.5 py-2.5 text-xs shadow-md">
+      <div class="flex items-center justify-between text-amber-300 font-bold mb-1">
+        <span id="fridayTitle">Petugas Jum'at • Pon</span>
+        <span id="fridayDate" class="text-[11px] text-emerald-200 font-semibold">01 Januari 2027</span>
+      </div>
+      <div class="grid grid-cols-1 gap-0.5 text-emerald-50">
+        <div>Khotib: <strong id="fridayKhotib" class="text-white">-</strong></div>
+        <div class="flex flex-wrap gap-x-3 text-emerald-200">
+          <span>Bilal: <strong id="fridayBilal" class="text-amber-100">-</strong></span>
+          <span>Muadzin: <strong id="fridayMuadzin" class="text-amber-100">-</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. RUNNING TEXT AJAKAN & KEUTAMAAN -->
+    <section class="shrink-0 rounded-lg bg-emerald-950/85 border border-emerald-700/80 overflow-hidden">
+      <div class="marquee-ajakan py-1.5 text-[10px] font-medium text-amber-200 whitespace-nowrap">
+        <span class="mx-6">✦ Mari makmurkan Masjid Al Hikmah: sholat berjamaah lebih utama 27 derajat • Segera rapatkan shaf &amp; tenangkan hati ✦</span>
+        <span class="mx-6">✦ Hari Jum'at penuh berkah: perbanyak shalawat, baca Al-Kahfi, datang lebih awal &amp; simak khutbah dengan khusyuk ✦</span>
+      </div>
+    </section>
+
+    <!-- 6. TOMBOL SALIN WA (Di Paling Bawah, Lebar & Nyaman) -->
+    <footer class="shrink-0 flex justify-center">
+      <button id="copyWaBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-black tracking-wide shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.457L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.963C16.588 1.981 14.117.957 11.53.957c-5.437 0-9.862 4.371-9.866 9.8.001 1.638.441 3.238 1.278 4.656l-.417 1.524 1.564-.408z"/></svg>
+        SALIN JADWAL KE WHATSAPP
+      </button>
+    </footer>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-950 border border-amber-400/60 text-amber-200 text-xs font-semibold px-4 py-2 rounded-full shadow-xl"></div>
+
+  <script>
+    const SLOTS = [
+      ['imsak','Imsak'],['subuh','Subuh'],['terbit','Terbit'],['dhuha','Dhuha'],
+      ['zuhur','Zuhur'],['ashar','Ashar'],['maghrib','Maghrib'],['isya','Isya']
+    ];
+    const FALLBACK_DAY = { hijri:'22 Rajab 1448 H', imsak:'03:40', subuh:'03:50', terbit:'05:13', dhuha:'05:39', zuhur:'11:35', ashar:'15:00', maghrib:'17:54', isya:'19:08' };
+    const PASARAN_CYCLE = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'];
+    const FRIDAY_BY_ISO = {
+      "2027-01-01": { date:"01 Januari 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-01-08": { date:"08 Januari 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-01-15": { date:"15 Januari 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-01-22": { date:"22 Januari 2027", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-01-29": { date:"29 Januari 2027", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-02-05": { date:"05 Februari 2027", pasaran:"Pon", khotib:"Ust. Ahmad Baidhowi, S.Pd", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-02-12": { date:"12 Februari 2027", pasaran:"Kliwon", khotib:"Ust. Drs. Usman", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-02-19": { date:"19 Februari 2027", pasaran:"Pahing", khotib:"Ust. H. Mas'ud Abdulloh", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-02-26": { date:"26 Februari 2027", pasaran:"Wage", khotib:"Ust. Misb. Aziz, S.Ag", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-03-05": { date:"05 Maret 2027", pasaran:"Legi", khotib:"Ust. H. Nur Hamim, SE", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-03-12": { date:"12 Maret 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-03-19": { date:"19 Maret 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-03-26": { date:"26 Maret 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-04-02": { date:"02 April 2027", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-04-09": { date:"09 April 2027", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-04-16": { date:"16 April 2027", pasaran:"Pon", khotib:"Ust. Masykuri Anwar, S.S", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-04-23": { date:"23 April 2027", pasaran:"Kliwon", khotib:"Ust. Drs. Usman", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-04-30": { date:"30 April 2027", pasaran:"Pahing", khotib:"Ust. H. Mas'ud Abdulloh", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-05-07": { date:"07 Mei 2027", pasaran:"Wage", khotib:"Ust. Misb. Aziz, S.Ag", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-05-14": { date:"14 Mei 2027", pasaran:"Legi", khotib:"Ust. H. Nur Hamim, SE", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-05-21": { date:"21 Mei 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-05-28": { date:"28 Mei 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-06-04": { date:"04 Juni 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-06-11": { date:"11 Juni 2027", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-06-18": { date:"18 Juni 2027", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-06-25": { date:"25 Juni 2027", pasaran:"Pon", khotib:"Ust. Ahmad Baidhowi, S.Pd", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-07-02": { date:"02 Juli 2027", pasaran:"Kliwon", khotib:"Ust. Drs. Usman", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-07-09": { date:"09 Juli 2027", pasaran:"Pahing", khotib:"Ust. H. Mas'ud Abdulloh", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-07-16": { date:"16 Juli 2027", pasaran:"Wage", khotib:"Ust. Misb. Aziz, S.Ag", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-07-23": { date:"23 Juli 2027", pasaran:"Legi", khotib:"Ust. H. Nur Hamim, SE", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-07-30": { date:"30 Juli 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-08-06": { date:"06 Agustus 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-08-13": { date:"13 Agustus 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-08-20": { date:"20 Agustus 2027", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-08-27": { date:"27 Agustus 2027", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-09-03": { date:"03 September 2027", pasaran:"Pon", khotib:"Ust. Ahmad Baidhowi, S.Pd", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-09-10": { date:"10 September 2027", pasaran:"Kliwon", khotib:"Ust. Drs. Usman", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-09-17": { date:"17 September 2027", pasaran:"Pahing", khotib:"Ust. H. Mas'ud Abdulloh", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-09-24": { date:"24 September 2027", pasaran:"Wage", khotib:"Ust. Misb. Aziz, S.Ag", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-10-01": { date:"01 Oktober 2027", pasaran:"Legi", khotib:"Ust. H. Nur Hamim, SE", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-10-08": { date:"08 Oktober 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-10-15": { date:"15 Oktober 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-10-22": { date:"22 Oktober 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-10-29": { date:"29 Oktober 2027", pasaran:"Wage", khotib:"Ust. Anwar Faizin", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-11-05": { date:"05 November 2027", pasaran:"Legi", khotib:"Ust. H. Misb. Aziz, S.Pd", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-11-12": { date:"12 November 2027", pasaran:"Pon", khotib:"Ust. Masykuri Anwar, S.S", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-11-19": { date:"19 November 2027", pasaran:"Kliwon", khotib:"Ust. Drs. Usman", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-11-26": { date:"26 November 2027", pasaran:"Pahing", khotib:"Ust. H. Mas'ud Abdulloh", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" },
+      "2027-12-03": { date:"03 Desember 2027", pasaran:"Wage", khotib:"Ust. Misb. Aziz, S.Ag", bilal:"Bpk. Abdul Kholiq", muadzin:"Bpk. Abdul Kholiq" },
+      "2027-12-10": { date:"10 Desember 2027", pasaran:"Legi", khotib:"Ust. H. Nur Hamim, SE", bilal:"Bpk. Zainul Arifin", muadzin:"Bpk. Zainul Arifin" },
+      "2027-12-17": { date:"17 Desember 2027", pasaran:"Pon", khotib:"Ust. Nurhadil Ma'ruf", bilal:"Bpk. Ismail Ghoni", muadzin:"Bpk. Ismail Ghoni" },
+      "2027-12-24": { date:"24 Desember 2027", pasaran:"Kliwon", khotib:"Ust. Atho'illah, S. Hum", bilal:"Bpk. Abdulloh", muadzin:"Bpk. Abdulloh" },
+      "2027-12-31": { date:"31 Desember 2027", pasaran:"Pahing", khotib:"Ust. Drs. Mashudi", bilal:"Bpk. Shohibul Anwar", muadzin:"Bpk. Shohibul Anwar" }
+    };
+
+    let PRAYER_2027 = {};
+    let currentIso = '2027-01-01';
+    let toastTimer = null;
+
+    const shiftIso = (iso, d) => {
+      const [y,m,day] = iso.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m-1, day+d));
+      const min = new Date(Date.UTC(2027,0,1)), max = new Date(Date.UTC(2027,11,31));
+      return (dt < min ? min : dt > max ? max : dt).toISOString().slice(0,10);
+    };
+
+    const getPasaran = iso => {
+      const [y,m,d] = iso.split('-').map(Number);
+      const utc = Date.UTC(y, m-1, d);
+      const ref = Date.UTC(2027, 0, 1); // 01 Jan 2027 = Jum'at Pon (indeks 2)
+      const diffDays = Math.round((utc - ref) / 86400000);
+      return PASARAN_CYCLE[((2 + diffDays) % 5 + 5) % 5];
+    };
+
+    const getFridayForIso = iso => {
+      if (FRIDAY_BY_ISO[iso]) return { ...FRIDAY_BY_ISO[iso], isExactFriday: true };
+      const nextKey = Object.keys(FRIDAY_BY_ISO).find(k => k >= iso) || '2027-12-31';
+      return { ...FRIDAY_BY_ISO[nextKey], isExactFriday: false };
+    };
+
+    const showToast = msg => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    };
+
+    function renderDay(iso) {
+      currentIso = iso;
+      
+      const [y,m,d] = iso.split('-').map(Number);
+      const dt = new Date(y, m-1, d);
+      const hari = ['Ahad','Senin','Selasa','Rabu','Kamis',"Jum'at",'Sabtu'][dt.getDay()];
+      const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1];
+      const pasaran = getPasaran(iso);
+      const day = PRAYER_2027[iso] || FALLBACK_DAY;
+
+      // Update format display tanggal
+      const displayDateStr = `${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`;
+      document.getElementById('datePicker').value = iso;
+      document.getElementById('dateDisplay').textContent = displayDateStr;
+      document.getElementById('pasaranBadge').textContent = pasaran;
+
+      document.getElementById('dateHijriLine').textContent = `${hari}, ${String(d).padStart(2,'0')} ${bulan} ${y} • ${day.hijri || '1448 H'}`;
+
+      // Render Grid 8 Waktu Sholat
+      const now = new Date();
+      const isToday = now.toISOString().slice(0,10) === iso;
+      const nowMin = now.getHours()*60 + now.getMinutes();
+      const nextSlot = isToday ? (SLOTS.find(([k]) => {
+        const [h,mi] = (day[k]||'00:00').split(':').map(Number);
+        return (h*60+mi) > nowMin;
+      }) || SLOTS[0]) : null;
+
+      document.getElementById('prayerGrid').innerHTML = SLOTS.map(([k, lbl]) => {
+        const label = (k === 'zuhur' && dt.getDay() === 5) ? "Jum'at" : lbl;
+        const active = nextSlot && nextSlot[0] === k;
+        return `<div class="rounded-xl px-3 py-2 flex items-center justify-between border ${active ? 'bg-amber-400/20 border-amber-300 shadow-sm' : 'bg-emerald-950/65 border-emerald-700/60'}">
+          <span class="text-xs font-semibold ${active ? 'text-amber-200' : 'text-emerald-200'}">${label}</span>
+          <span class="text-base font-extrabold tabular-nums text-white">${day[k]}</span>
+        </div>`;
+      }).join('');
+
+      // Update Kotak Kuning (Marquee)
+      const line = `✦ ${hari} ${pasaran}, ${d} ${bulan} • Imsak ${day.imsak} • Subuh ${day.subuh} • ${dt.getDay()===5?"Jum'at":'Zuhur'} ${day.zuhur} • Ashar ${day.ashar} • Maghrib ${day.maghrib} • Isya ${day.isya} ✦`;
+      document.getElementById('runningJadwalA').textContent = line;
+      document.getElementById('runningJadwalB').textContent = line;
+
+      // Update Petugas Jum'at
+      const friday = getFridayForIso(iso);
+      document.getElementById('fridayTitle').textContent = friday.isExactFriday
+        ? `Petugas Jum'at • ${friday.pasaran}`
+        : `Petugas Jum'at Terdekat • ${friday.pasaran}`;
+      document.getElementById('fridayDate').textContent = friday.date;
+      document.getElementById('fridayKhotib').textContent = friday.khotib;
+      document.getElementById('fridayBilal').textContent = friday.bilal;
+      document.getElementById('fridayMuadzin').textContent = friday.muadzin;
+    }
+
+    // Jam Digital Live
+    setInterval(() => {
+      document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('id-ID', { hour12: false });
+    }, 1000);
+
+    // Event Listeners
+    document.getElementById('prevBtn').onclick = () => renderDay(shiftIso(currentIso,-1));
+    document.getElementById('nextBtn').onclick = () => renderDay(shiftIso(currentIso,1));
+    document.getElementById('datePicker').onchange = e => renderDay(e.target.value);
+    
+    document.getElementById('copyWaBtn').onclick = async () => {
+      const d = PRAYER_2027[currentIso] || FALLBACK_DAY;
+      const friday = FRIDAY_BY_ISO[currentIso] || getFridayForIso(currentIso);
+      const fridayLine = `\nPetugas Jum'at (${friday.pasaran}): Khotib ${friday.khotib} | Bilal ${friday.bilal} | Muadzin ${friday.muadzin}`;
+      const text = `*Waktu Sholat ${currentIso} (${getPasaran(currentIso)}) - Masjid Al Hikmah*\nImsak ${d.imsak} • Subuh ${d.subuh} • Zuhur/Jum'at ${d.zuhur} • Ashar ${d.ashar} • Maghrib ${d.maghrib} • Isya ${d.isya}${fridayLine}`;
+      try { await navigator.clipboard.writeText(text); } catch (_) {}
+      showToast('Jadwal disalin ke WhatsApp');
+    };
+
+    (async () => {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      try {
+        const r = await fetch('./prayer-times-2027.json');
+        if (r.ok) PRAYER_2027 = await r.json();
+      } catch (_) {}
+      const today = new Date().toISOString().slice(0,10);
+      renderDay((today >= '2027-01-01' && today <= '2027-12-31') ? today : '2027-01-01');
+    })();
+  </script>
+</body>
+</html>
